@@ -22,13 +22,6 @@
       "disabled": false
     },
     {
-      "name": "animeworldindia",
-      "version": "1.0.9",
-      "MinAppVersion": "12.1.9",
-      "statuses": ["Multi Audio", "HLS"],
-      "disabled": false
-    },
-    {
       "name": "piratexplay",
       "version": "1.0.7",
       "MinAppVersion": "12.1.8",
