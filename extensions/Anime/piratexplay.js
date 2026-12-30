@@ -409,6 +409,11 @@ function isEnglishTrack(code, name) {
   return value === "en" || /english/i.test(String(name || ""));
 }
 
+function isHindiTrack(code, name) {
+  const value = String(code || "").trim().toLowerCase();
+  return value === "hi" || /hindi/i.test(String(name || ""));
+}
+
 function isJapaneseTrack(code, name) {
   const value = String(code || "").trim().toLowerCase();
   return value === "ja" || /japanese/i.test(String(name || ""));
@@ -423,13 +428,23 @@ function trackVersion(code, name) {
 
 // The app asks for one version at a time: sub = Japanese audio, dub = every
 // other language. A dub request keeps Hindi/Tamil/... as selectable sources;
-// English stays first because the player auto-plays the first source.
+// Hindi stays first (then English) because the player auto-plays the first
+// source.
 function languageWanted(code, name, category) {
   const want = String(category || "").trim().toLowerCase();
   if (!want || want === "both") return true;
   if (want === "sub") return isJapaneseTrack(code, name);
   if (want === "dub") return !isJapaneseTrack(code, name);
   return false;
+}
+
+// Dub auto-play order: the player starts the first source, so the languages
+// this audience wants come first. Array#sort is stable, so the quality order
+// from buildLanguageSources survives inside each language group.
+function dubPriority(code, name) {
+  if (isHindiTrack(code, name)) return 0;
+  if (isEnglishTrack(code, name)) return 1;
+  return 2;
 }
 
 function filterByCategory(sources, category) {
@@ -441,8 +456,7 @@ function filterByCategory(sources, category) {
   if (want === "dub") {
     kept.sort(
       (a, b) =>
-        Number(isEnglishTrack(b.language, b.lang)) -
-        Number(isEnglishTrack(a.language, a.lang)),
+        dubPriority(a.language, a.lang) - dubPriority(b.language, b.lang),
     );
   }
   return kept;
@@ -991,7 +1005,7 @@ async function fetchEpisodeSources(episodeId, category = null) {
 
 module.exports = {
   name: "piratexplay",
-  version: "1.0.7",
+  version: "1.0.8",
   // Languages the app can offer in its "Others" picker.
   statuses: ["Multi Audio", "HLS"],
   baseUrl,

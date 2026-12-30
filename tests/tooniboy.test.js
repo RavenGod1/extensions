@@ -122,6 +122,33 @@ https://rap7c5roebejl0.streamruby.net/hls2/01/00116/onepiece_l/index-v1-a2.m3u8?
 #EXT-X-STREAM-INF:BANDWIDTH=1372629,RESOLUTION=944x720,CODECS="avc1.640020,mp4a.40.2",AUDIO="audio0"
 https://rap7c5roebejl0.streamruby.net/hls2/01/00116/onepiece_h/index-v1-a2.m3u8?t=token`;
 
+// A second episode whose Rubystm master carries no Hindi track.
+const episodeNoHindiPage = `<a class="season-btn active" data-season="1" data-url="/series/one-piece-1999">Season 1</a>
+<aside>
+  <div id="options-0" class="video on"><iframe src="https://rubystm.com/e/zzz999yyy888.html"></iframe></div>
+</aside>
+<ul class="aa-tbs-video">
+  <li><a class="btn on" href="#options-0">Server <span>1</span><span class="server">Ruby - Multi Audio</span></a></li>
+</ul>`;
+
+const finalUrlNoHindi = "https://nuvorel2.top/e/zzz999yyy888.html";
+const masterUrlNoHindi =
+  "https://rap7c5roebejl0.streamruby.net/hls2/01/00116/nohindi.urlset/master.m3u8?t=token";
+const rubystmNoHindiPlayer = `<script>
+  jwplayer("vplayer").setup({
+    sources: [{file:"${masterUrlNoHindi}"}]
+  });
+</script>`;
+
+// No Hindi track on this master: English must take the first slot.
+const rubystmNoHindiManifest = `#EXTM3U
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio0",NAME="English",LANGUAGE="en",AUTOSELECT=YES,DEFAULT=YES,URI="https://rap7c5roebejl0.streamruby.net/hls2/01/00116/nohindi_l/index-a1.m3u8?t=token"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio0",NAME="Japanese",LANGUAGE="ja",AUTOSELECT=NO,DEFAULT=NO,URI="https://rap7c5roebejl0.streamruby.net/hls2/01/00116/nohindi_l/index-a5.m3u8?t=token"
+#EXT-X-STREAM-INF:BANDWIDTH=486096,RESOLUTION=472x360,CODECS="avc1.64001e,mp4a.40.2",AUDIO="audio0"
+https://rap7c5roebejl0.streamruby.net/hls2/01/00116/nohindi_l/index-v1-a2.m3u8?t=token
+#EXT-X-STREAM-INF:BANDWIDTH=1372629,RESOLUTION=944x720,CODECS="avc1.640020,mp4a.40.2",AUDIO="audio0"
+https://rap7c5roebejl0.streamruby.net/hls2/01/00116/nohindi_h/index-v1-a2.m3u8?t=token`;
+
 // The Vidmoly player carries the episode's subtitle file in baseTracks.
 const vidmolyPlayer = `<script>
   var baseTracks = [
@@ -160,10 +187,20 @@ axios.get = async (url) => {
     return { data: rubystmLanding, request: { responseUrl: finalUrl } };
   }
   if (url === masterUrl) return { data: rubystmManifest };
+  if (url === "https://tooniboy.xyz/episode/one-piece-1999-1x2") {
+    return { data: episodeNoHindiPage };
+  }
+  if (url === "https://rubystm.com/e/zzz999yyy888.html") {
+    return { data: rubystmLanding, request: { responseUrl: finalUrlNoHindi } };
+  }
+  if (url === masterUrlNoHindi) return { data: rubystmNoHindiManifest };
   if (url.startsWith("https://vidmoly.biz/")) return { data: vidmolyPlayer };
   throw new Error(`Unexpected URL: ${url}`);
 };
 axios.post = async (url) => {
+  if (url === "https://nuvorel2.top/dl") {
+    return { data: rubystmNoHindiPlayer };
+  }
   assert.equal(url, "https://nuvorel.top/dl");
   return { data: rubystmPlayer };
 };
@@ -282,7 +319,7 @@ test("fetchEpisodeSources builds per-language sources from Rubystm with subtitle
   ]);
 });
 
-test("a sub request answers Japanese only; a dub request keeps English first", async () => {
+test("a sub request answers Japanese only; a dub request keeps Hindi first", async () => {
   const sub = await provider.fetchEpisodeSources(
     "episode/one-piece-1999-1x1",
     "sub",
@@ -300,10 +337,24 @@ test("a sub request answers Japanese only; a dub request keeps English first", a
   );
   assert.ok(dub.sources.length > 0);
   assert.ok(dub.sources.every((source) => source.type === "dub"));
-  // The player auto-plays the first source: English stays first, the other
-  // dubbed languages (Hindi) follow.
+  // The player auto-plays the first source: Hindi stays first at the best
+  // quality, the other dubbed languages (English, ...) follow.
+  assert.equal(dub.sources[0].lang, "Hindi");
+  assert.equal(dub.sources[0].quality, "720p");
+  assert.ok(dub.sources.some((source) => source.lang === "English"));
+});
+
+test("a dub request falls back to English first when the title has no Hindi", async () => {
+  const dub = await provider.fetchEpisodeSources(
+    "episode/one-piece-1999-1x2",
+    "dub",
+  );
+  assert.ok(dub.sources.length > 0);
+  assert.ok(dub.sources.every((source) => source.type === "dub"));
+  // No Hindi track on this master: English takes the auto-play slot.
   assert.equal(dub.sources[0].lang, "English");
-  assert.ok(dub.sources.some((source) => source.lang === "Hindi"));
+  assert.equal(dub.sources[0].quality, "720p");
+  assert.ok(dub.sources.every((source) => source.lang === "English"));
 });
 
 test("a movie plays as its own single episode", async () => {

@@ -496,7 +496,7 @@ test("the Vidmoly mirror provides the subtitle file for every server of the epis
   ]);
 });
 
-test("a sub request only answers with the Japanese track; a dub request keeps English first and offers the other dubbed languages", async () => {
+test("a sub request only answers with the Japanese track; a dub request keeps Hindi first and offers the other dubbed languages", async () => {
   axios.get = async (url) => {
     if (url.includes("/episode/one-piece-season-1-37854-1x1/")) {
       return { data: episodePageWithServers };
@@ -540,8 +540,9 @@ test("a sub request only answers with the Japanese track; a dub request keeps En
   assert.ok(dub.sources.length > 0);
   assert.ok(dub.sources.every((source) => source.type === "dub"));
   assert.ok(dub.sources.every((source) => source.lang !== "Japanese"));
-  // The player auto-plays the first source: English must stay first, with
-  // the other dubbed languages (Hindi) offered after it.
-  assert.equal(dub.sources[0].lang, "English");
-  assert.ok(dub.sources.some((source) => source.lang === "Hindi"));
+  // The player auto-plays the first source: Hindi stays first at the best
+  // quality, the other dubbed languages (English, ...) are offered after it.
+  assert.equal(dub.sources[0].lang, "Hindi");
+  assert.equal(dub.sources[0].quality, "720p");
+  assert.ok(dub.sources.some((source) => source.lang === "English"));
 });
