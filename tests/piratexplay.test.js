@@ -305,7 +305,7 @@ test("AnimeInfo reports the languages and episodes of a series", async () => {
   assert.deepEqual(episodes.episodes[0].langs, ["sub", "dub"]);
 });
 
-test("fetchEpisodeSources exposes every language and resolution of the Rubystm mirror", async () => {
+test("fetchEpisodeSources exposes every language at its highest quality of the Rubystm mirror", async () => {
   axios.get = async (url) => {
     if (url.includes("/episode/one-piece-season-1-37854-1x1/")) {
       return { data: episodePageWithServers };
@@ -339,12 +339,12 @@ test("fetchEpisodeSources exposes every language and resolution of the Rubystm m
     "one-piece-season-1-37854-1x1",
   );
 
-  // Every language of the master, every resolution of the master.
+  // Every language of the master, at its highest quality.
   const rubystm = result.sources.filter((source) => source.server === "Rubystm");
-  assert.equal(rubystm.length, 6);
+  assert.equal(rubystm.length, 3);
   assert.deepEqual(
     [...new Set(rubystm.map((source) => source.quality))].sort(),
-    ["360p", "720p"],
+    ["720p"],
   );
   assert.deepEqual(
     [...new Set(rubystm.map((source) => source.lang))].sort(),
@@ -368,16 +368,17 @@ test("fetchEpisodeSources exposes every language and resolution of the Rubystm m
   assert.equal(english.type, "dub");
   assert.equal(english.language, "en");
 
-  // The "Multi Audio" mirror adds one direct file per language and resolution.
+  // The "Multi Audio" mirror adds one direct file per language, at its
+  // highest quality.
   const multi = result.sources.filter((source) => source.server === "Multi Audio");
-  assert.equal(multi.length, 6);
+  assert.equal(multi.length, 3);
   assert.deepEqual(
     [...new Set(multi.map((source) => source.lang))].sort(),
     ["English", "Hindi", "Japanese"],
   );
   assert.deepEqual(
     [...new Set(multi.map((source) => source.quality))].sort(),
-    ["1080p", "720p"],
+    ["1080p"],
   );
   assert.equal(multi.find((source) => source.lang === "Japanese").type, "sub");
   assert.equal(multi.find((source) => source.lang === "English").type, "dub");
@@ -407,12 +408,12 @@ test("an episode page without the server list still resolves the Rubystm mirror"
     "one-piece-season-1-37854-1x1",
     "sub",
   );
-  assert.equal(result.sources.length, 2);
+  assert.equal(result.sources.length, 1);
   assert.ok(result.sources.every((source) => source.server === "Rubystm"));
   assert.ok(result.sources.every((source) => source.type === "sub"));
   assert.deepEqual(
     result.sources.map((source) => source.quality).sort(),
-    ["360p", "720p"],
+    ["720p"],
   );
 });
 

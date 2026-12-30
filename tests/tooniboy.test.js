@@ -282,12 +282,12 @@ test("fetchEpisodeSources builds per-language sources from Rubystm with subtitle
     "episode/one-piece-1999-1x1",
   );
 
-  // One source per audio track and per resolution, named after the mirror.
+  // One source per language at its highest quality, named after the mirror.
   const ruby = result.sources.filter((source) => source.server === "Ruby");
-  assert.equal(ruby.length, 6);
+  assert.equal(ruby.length, 3);
   assert.deepEqual(
     [...new Set(ruby.map((source) => source.quality))].sort(),
-    ["360p", "720p"],
+    ["720p"],
   );
   assert.deepEqual(
     [...new Set(ruby.map((source) => source.lang))].sort(),

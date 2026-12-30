@@ -538,8 +538,10 @@ function variantWithAudio(variantUrl, token) {
   }
 }
 
-// One source per audio track and per resolution: the variant URL carries the
-// audio token, so the language is picked by rewriting it.
+// One source per audio track at its highest quality: the variant URL carries
+// the audio token, so the language is picked by rewriting it. Every language
+// at every resolution turned the app's server list into a wall of
+// near-duplicates, so only the best variant per language is exposed.
 function buildLanguageSources(masterUrl, manifest, referer, server = "Rubystm") {
   const variants = parseHlsVariants(manifest, masterUrl).sort(
     (a, b) => b.height - a.height,
@@ -572,6 +574,7 @@ function buildLanguageSources(masterUrl, manifest, referer, server = "Rubystm") 
         isM3U8: true,
         headers: { Referer: referer, "User-Agent": browserUserAgent },
       });
+      break; // variants are height-sorted: the first valid one is the best
     }
   }
   return sources;
@@ -881,7 +884,7 @@ async function fetchEpisodeSources(episodeId, category = null) {
 
 module.exports = {
   name: "tooniboy",
-  version: "1.0.1",
+  version: "1.0.2",
   // Languages the app can offer in its "Others" picker.
   statuses: ["Multi Audio", "HLS"],
   baseUrl,

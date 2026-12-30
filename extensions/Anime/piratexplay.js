@@ -486,10 +486,12 @@ function variantWithAudio(variantUrl, token) {
   }
 }
 
-// One source per audio track and per resolution: the variant URL carries the
-// audio token, so the language is picked by rewriting it. The tracks of the
-// master are authoritative - the site may list fewer languages than the
-// stream carries.
+// One source per audio track at its highest quality: the variant URL carries
+// the audio token, so the language is picked by rewriting it. The tracks of
+// the master are authoritative - the site may list fewer languages than the
+// stream carries. Every language at every resolution turned the app's server
+// list into a wall of near-duplicates, so only the best variant per language
+// is exposed.
 function buildLanguageSources(
   masterUrl,
   manifest,
@@ -527,6 +529,7 @@ function buildLanguageSources(
         isM3U8: true,
         headers: { Referer: referer, "User-Agent": browserUserAgent },
       });
+      break; // variants are height-sorted: the first valid one is the best
     }
   }
   return sources;
@@ -796,6 +799,7 @@ async function resolveAbyssEmbed(embedUrl, language, server) {
         isM3U8: false,
         headers: { Referer: "https://player.abyssplayer.com/" },
       });
+      break; // rows are height-sorted: the first valid file is the best
     }
     return sources;
   } catch (_) {
@@ -1005,7 +1009,7 @@ async function fetchEpisodeSources(episodeId, category = null) {
 
 module.exports = {
   name: "piratexplay",
-  version: "1.0.8",
+  version: "1.0.9",
   // Languages the app can offer in its "Others" picker.
   statuses: ["Multi Audio", "HLS"],
   baseUrl,
