@@ -1,0 +1,11 @@
+{
+  "name": "strawverse-extensions",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "axios": "^1.7.9",
+    "cheerio": "^1.0.0"
+  }
+}
