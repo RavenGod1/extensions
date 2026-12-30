@@ -358,11 +358,31 @@ async function fetchEpisode(id, page = 1) {
   };
 }
 
+// The site's category lists (anime, cartoon, movies) use the same series
+// cards as the search page; the home feed is the only episode-linked list.
+const categoryPaths = {
+  anime: "/category/anime/",
+  cartoon: "/category/cartoon/",
+  movies: "/category/movies/",
+};
+
 async function fetchRecentEpisodes(filters = {}) {
   const page = Math.max(1, Number(filters?.page || 1));
-  // The home feed is one page, /home/page/2 does not exist.
+  // The home feed and every category list are one page; /page/2 404s.
   if (page > 1) {
     return { currentPage: page, totalPages: 1, hasNextPage: false, results: [] };
+  }
+  const category = categoryPaths[
+    String(filters?.category || "").trim().toLowerCase()
+  ];
+  if (category) {
+    const categoryHtml = await fetchText(`${baseUrl}${category}`);
+    return {
+      currentPage: 1,
+      totalPages: 1,
+      hasNextPage: false,
+      results: parseSearchCards(categoryHtml),
+    };
   }
   const html = await fetchText(`${baseUrl}/home`);
   const $ = cheerio.load(html);
@@ -884,9 +904,22 @@ async function fetchEpisodeSources(episodeId, category = null) {
 
 module.exports = {
   name: "tooniboy",
-  version: "1.0.2",
+  version: "1.0.3",
   // Languages the app can offer in its "Others" picker.
   statuses: ["Multi Audio", "HLS"],
+  // Catalog filter controls the app renders for this provider; the selected
+  // option's value arrives in fetchRecentEpisodes filters ("All" is empty).
+  filters: {
+    category: {
+      label: "Category",
+      options: {
+        All: "",
+        Anime: "anime",
+        Cartoon: "cartoon",
+        Movies: "movies",
+      },
+    },
+  },
   baseUrl,
   headerRules: [
     { match: ["tooniboy.xyz"], headers: { Referer: `${baseUrl}/` } },

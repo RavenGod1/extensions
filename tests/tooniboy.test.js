@@ -122,6 +122,18 @@ https://rap7c5roebejl0.streamruby.net/hls2/01/00116/onepiece_l/index-v1-a2.m3u8?
 #EXT-X-STREAM-INF:BANDWIDTH=1372629,RESOLUTION=944x720,CODECS="avc1.640020,mp4a.40.2",AUDIO="audio0"
 https://rap7c5roebejl0.streamruby.net/hls2/01/00116/onepiece_h/index-v1-a2.m3u8?t=token`;
 
+// The /category/cartoon/ list uses the same series cards as the search page.
+const cartoonPage = `<article class="post dfx fcl">
+  <header class="entry-header"><h2 class="entry-title">Doraemon</h2></header>
+  <div class="post-thumbnail"><img src="https://image.tmdb.org/t/p/w780/doraemon.jpg" alt="Doraemon"></div>
+  <a href="/series/doraemon" class="lnk-blk"></a>
+</article>
+<article class="post dfx fcl">
+  <header class="entry-header"><h2 class="entry-title">Shin Chan</h2></header>
+  <div class="post-thumbnail"><img src="https://image.tmdb.org/t/p/w780/shinchan.jpg" alt="Shin Chan"></div>
+  <a href="/series/shin-chan" class="lnk-blk"></a>
+</article>`;
+
 // A second episode whose Rubystm master carries no Hindi track.
 const episodeNoHindiPage = `<a class="season-btn active" data-season="1" data-url="/series/one-piece-1999">Season 1</a>
 <aside>
@@ -171,6 +183,9 @@ axios.get = async (url) => {
     return { data: searchPage };
   }
   if (url === "https://tooniboy.xyz/home") return { data: homeFeed };
+  if (url === "https://tooniboy.xyz/category/cartoon/") {
+    return { data: cartoonPage };
+  }
   if (url === "https://tooniboy.xyz/series/one-piece-1999") {
     return { data: seriesPage };
   }
@@ -232,6 +247,26 @@ test("the home feed lists recent episodes and page 2 is empty", async () => {
 
   const page2 = await provider.fetchRecentEpisodes({ page: 2 });
   assert.equal(page2.results.length, 0);
+});
+
+test("the catalog category filter lists the site's cartoon category", async () => {
+  // The app renders the provider's filters export and sends the option value.
+  assert.equal(provider.filters.category.options.Cartoon, "cartoon");
+  assert.equal(provider.filters.category.options.All, "");
+
+  const results = await provider.fetchRecentEpisodes({ category: "cartoon" });
+  assert.equal(results.results.length, 2);
+  assert.equal(results.results[0].id, "series/doraemon");
+  assert.equal(results.results[0].title, "Doraemon");
+  assert.equal(
+    results.results[0].image,
+    "https://image.tmdb.org/t/p/w500/doraemon.jpg",
+  );
+  assert.equal(results.hasNextPage, false);
+
+  // An unknown or empty category falls back to the home feed.
+  const fallback = await provider.fetchRecentEpisodes({ category: "" });
+  assert.equal(fallback.results[0].id, "episode/one-piece-1999-1x1000");
 });
 
 test("AnimeInfo splits languages from genres and marks movies", async () => {

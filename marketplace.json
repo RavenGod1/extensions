@@ -24,7 +24,7 @@
     },
     {
       "name": "tooniboy",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "MinAppVersion": "12.1.8",
       "statuses": ["Multi Audio", "HLS"],
       "disabled": false
