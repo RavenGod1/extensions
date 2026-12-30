@@ -409,33 +409,43 @@ function isEnglishTrack(code, name) {
   return value === "en" || /english/i.test(String(name || ""));
 }
 
+function isJapaneseTrack(code, name) {
+  const value = String(code || "").trim().toLowerCase();
+  return value === "ja" || /japanese/i.test(String(name || ""));
+}
+
 // The track with the original Japanese audio is the SUB version, every other
 // track is dubbed audio. The app picks the version by this field, so a SUB
 // request must never be answered with the English track.
 function trackVersion(code, name) {
-  const value = String(code || "").trim().toLowerCase();
-  if (value === "ja") return "sub";
-  return /japanese/i.test(String(name || "")) ? "sub" : "dub";
+  return isJapaneseTrack(code, name) ? "sub" : "dub";
 }
 
-// The app asks for one version at a time: sub = Japanese audio, dub = English.
+// The app asks for one version at a time: sub = Japanese audio, dub = every
+// other language. A dub request keeps Hindi/Tamil/... as selectable sources;
+// English stays first because the player auto-plays the first source.
 function languageWanted(code, name, category) {
   const want = String(category || "").trim().toLowerCase();
   if (!want || want === "both") return true;
-  if (want === "sub") {
-    return String(code || "").trim().toLowerCase() === "ja" ||
-      /japanese/i.test(String(name || ""));
-  }
-  if (want === "dub") return isEnglishTrack(code, name);
+  if (want === "sub") return isJapaneseTrack(code, name);
+  if (want === "dub") return !isJapaneseTrack(code, name);
   return false;
 }
 
 function filterByCategory(sources, category) {
   const want = String(category || "").trim().toLowerCase();
   if (!want || want === "both") return sources;
-  return sources.filter((source) =>
+  const kept = sources.filter((source) =>
     languageWanted(source.language, source.lang, want),
   );
+  if (want === "dub") {
+    kept.sort(
+      (a, b) =>
+        Number(isEnglishTrack(b.language, b.lang)) -
+        Number(isEnglishTrack(a.language, a.lang)),
+    );
+  }
+  return kept;
 }
 
 function audioToken(uri, manifestUrl) {
