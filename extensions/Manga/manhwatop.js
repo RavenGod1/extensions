@@ -52,7 +52,12 @@ function summaryRow($, label) {
       .replace(/\(s\)$/i, "")
       .trim();
     if (key.toLowerCase() === label.toLowerCase()) {
-      value = row.find(".summary-content").first().text().replace(/\s+/g, " ").trim();
+      value = row
+        .find(".summary-content")
+        .first()
+        .text()
+        .replace(/\s+/g, " ")
+        .trim();
     }
   });
   return value;
@@ -77,7 +82,8 @@ function parseCards($) {
     const href = link.attr("href") || "";
     const m = href.match(/\/manga\/([a-z0-9-]+)\/?$/i);
     if (!m) return;
-    const title = card.find("h3.h5 a").first().text().trim() || link.attr("title") || "";
+    const title =
+      card.find("h3.h5 a").first().text().trim() || link.attr("title") || "";
     const image = card.find("img[data-src]").first().attr("data-src") || null;
     push(m[1], title, image);
   });
@@ -88,7 +94,8 @@ function parseCards($) {
     const href = link.attr("href") || "";
     const m = href.match(/\/manga\/([a-z0-9-]+)\/?$/i);
     if (!m) return;
-    const title = link.attr("title") || card.find("img").first().attr("alt") || "";
+    const title =
+      link.attr("title") || card.find("img").first().attr("alt") || "";
     const image = card.find("img[data-src]").first().attr("data-src") || null;
     push(m[1], title.trim(), image);
   });
@@ -122,12 +129,17 @@ async function searchManga(query, page = 1, filters = {}) {
     action: "wp-manga-search-manga",
     title: String(query).trim(),
   }).toString();
-  const { data } = await request("post", `${baseUrl}/wp-admin/admin-ajax.php`, body, {
-    headers: {
-      "X-Requested-With": "XMLHttpRequest",
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+  const { data } = await request(
+    "post",
+    `${baseUrl}/wp-admin/admin-ajax.php`,
+    body,
+    {
+      headers: {
+        "X-Requested-With": "XMLHttpRequest",
+        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      },
     },
-  });
+  );
   const payload = typeof data === "string" ? JSON.parse(data) : data;
   const rows = Array.isArray(payload?.data) ? payload.data : [];
   const seen = new Set();
@@ -142,6 +154,23 @@ async function searchManga(query, page = 1, filters = {}) {
       image: null,
     });
   }
+
+  await Promise.allSettled(
+    results.slice(0, 20).map(async (item) => {
+      try {
+        const html = await fetchHtml(`${baseUrl}/manga/${item.id}/`, {
+          timeout: 10000,
+        });
+        const $ = cheerio.load(html);
+        const rawImg =
+          $('meta[property="og:image"]').attr("content") ||
+          $("div.summary_image img").first().attr("data-src") ||
+          $("div.summary_image img").first().attr("src") ||
+          null;
+        if (rawImg) item.image = fullSizeImage(rawImg.trim());
+      } catch (_) {}
+    }),
+  );
 
   return {
     current_page: 1,
@@ -230,9 +259,7 @@ async function fetchChapters(mangaId) {
       const number = parseFloat(m[1]) || 0;
       const text = link.text().trim();
       const title =
-        text && !/^chapter\s*[\d.]*$/i.test(text)
-          ? text
-          : `Chapter ${number}`;
+        text && !/^chapter\s*[\d.]*$/i.test(text) ? text : `Chapter ${number}`;
 
       if (!chapters.some((c) => c.id === id)) {
         chapters.push({ id, number, title });
@@ -262,7 +289,9 @@ async function fetchChapterPages(chapterId) {
     const pages = [];
     $("img.wp-manga-chapter-img").each((_, el) => {
       const img =
-        $(el).attr("data-src") || $(el).attr("data-lazy-src") || $(el).attr("src");
+        $(el).attr("data-src") ||
+        $(el).attr("data-lazy-src") ||
+        $(el).attr("src");
       if (!img || /loading6\.svg|dflazy/i.test(img)) return;
       if (!/^https?:\/\//i.test(img)) return;
       if (pages.some((p) => p.img === img)) return;
