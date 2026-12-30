@@ -462,6 +462,24 @@ function filterByCategory(sources, category) {
   return kept;
 }
 
+// The app probes each source with its own headers and a 2s timeout before
+// playback; the first playlist fetch of a fresh episode token is cold on the
+// CDN edge (seconds) and the priority server gets skipped. Warm server #1
+// here so the app's probe hits a cached edge. Playlists only - warming an
+// MP4 would download the whole file.
+async function warmFirstSource(sources) {
+  const first = sources?.[0];
+  if (!first?.url || !first.isM3U8) return;
+  try {
+    await axios.get(first.url, {
+      timeout: 6000,
+      headers: first.headers,
+      responseType: "text",
+      transformResponse: [(d) => d],
+    });
+  } catch (_) {}
+}
+
 function audioToken(uri, manifestUrl) {
   try {
     const path = new URL(uri, manifestUrl).pathname;
@@ -998,8 +1016,10 @@ async function fetchEpisodeSources(episodeId, category = null) {
     subtitles.push(...(await scanMirrorSubtitles(scanTargets)));
   }
 
+  const kept = filterByCategory(sources, category);
+  await warmFirstSource(kept);
   return {
-    sources: filterByCategory(sources, category),
+    sources: kept,
     subtitles: subtitles.filter(
       (subtitle, index) =>
         subtitles.findIndex((other) => other.url === subtitle.url) === index,
@@ -1009,7 +1029,7 @@ async function fetchEpisodeSources(episodeId, category = null) {
 
 module.exports = {
   name: "piratexplay",
-  version: "1.0.9",
+  version: "1.0.10",
   // Languages the app can offer in its "Others" picker.
   statuses: ["Multi Audio", "HLS"],
   baseUrl,

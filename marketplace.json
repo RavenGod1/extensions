@@ -17,14 +17,14 @@
 
     {
       "name": "piratexplay",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "MinAppVersion": "12.1.8",
       "statuses": ["Multi Audio", "HLS"],
       "disabled": false
     },
     {
       "name": "tooniboy",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "MinAppVersion": "12.1.8",
       "statuses": ["Multi Audio", "HLS"],
       "disabled": false

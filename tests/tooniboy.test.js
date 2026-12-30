@@ -392,6 +392,31 @@ test("a dub request falls back to English first when the title has no Hindi", as
   assert.ok(dub.sources.every((source) => source.lang === "English"));
 });
 
+test("the first source is pre-warmed so the app's 2s probe does not skip it", async () => {
+  const fetched = [];
+  const originalGet = axios.get;
+  axios.get = async (url, config) => {
+    fetched.push(String(url));
+    return originalGet(url, config);
+  };
+  try {
+    const result = await provider.fetchEpisodeSources(
+      "episode/one-piece-1999-1x1",
+      "dub",
+    );
+    assert.ok(result.sources.length > 0);
+    assert.equal(result.sources[0].lang, "Hindi");
+    // The extension fetches server #1 once itself, so the app's probe hits
+    // a warm CDN edge instead of timing out on the cold one.
+    assert.ok(
+      fetched.includes(result.sources[0].url),
+      `no warm-up request for ${result.sources[0].url}`,
+    );
+  } finally {
+    axios.get = originalGet;
+  }
+});
+
 test("a movie plays as its own single episode", async () => {
   const episodes = await provider.fetchEpisode("movies/one-piece-film-z");
   assert.equal(episodes.episodes.length, 1);
