@@ -14,13 +14,7 @@
       "statuses": ["Sub & Dub", "HLS"],
       "disabled": false
     },
-    {
-      "name": "anixohindi",
-      "version": "1.0.7",
-      "MinAppVersion": "11.0.0",
-      "statuses": ["Hindi Dub"],
-      "disabled": false
-    },
+
     {
       "name": "piratexplay",
       "version": "1.0.8",
