@@ -1021,6 +1021,7 @@ module.exports = {
     },
   ],
   SearchAnime,
+  searchAnime: SearchAnime,
   AnimeInfo,
   fetchEpisode,
   fetchEpisodeSources,

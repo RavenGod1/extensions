@@ -717,7 +717,7 @@ async function checkCanary(canaryData) {
 }
 
 // Info hook kept for forward compatibility (no mapping endpoint for kai yet).
-async function onInfoFetched({ id, info, mappingDb }) {
+async function onInfoFetched({ id, info, api }) {
   return { id, info };
 }
 
@@ -750,6 +750,7 @@ module.exports = {
   checkCanary,
   onInfoFetched,
   SearchAnime,
+  searchAnime: SearchAnime,
   AnimeInfo,
   fetchEpisodeSources,
   processServer,

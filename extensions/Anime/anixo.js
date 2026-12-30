@@ -357,6 +357,7 @@ module.exports = {
     { match: ["anixo.buzz"], headers: { Referer: `${baseUrl}/` } },
   ],
   SearchAnime,
+  searchAnime: SearchAnime,
   AnimeInfo,
   fetchEpisode,
   fetchEpisodeSources,
