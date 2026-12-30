@@ -27,6 +27,13 @@
       "MinAppVersion": "12.1.8",
       "statuses": ["Multi Audio", "HLS"],
       "disabled": false
+    },
+    {
+      "name": "tooniboy",
+      "version": "1.0.0",
+      "MinAppVersion": "12.1.8",
+      "statuses": ["Multi Audio", "HLS"],
+      "disabled": false
     }
   ],
   "Manga": [
@@ -39,7 +46,7 @@
     },
     {
       "name": "manhwatop",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "MinAppVersion": "12.1.8",
       "statuses": ["English"],
       "disabled": false

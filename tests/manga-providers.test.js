@@ -189,6 +189,9 @@ test("ManhwaTop maps catalogue, AJAX chapters, and CDN reader pages", async () =
       return { status: 200, data: chapterPage };
     if (url.includes("/manga/mood-disorder"))
       return { status: 200, data: detail };
+    // The search rows carry no cover: the extension opens each manga page.
+    if (url.includes("/manga/piece-maker-of-flame"))
+      return { status: 200, data: detail };
     if (url.includes("/manga/")) return { status: 200, data: listing };
     throw new Error(`Unexpected ManhwaTop GET URL: ${url}`);
   };
@@ -233,7 +236,12 @@ test("ManhwaTop maps catalogue, AJAX chapters, and CDN reader pages", async () =
 
   const found = await manhwatop.searchManga("one piece");
   assert.equal(found.results[0].id, "piece-maker-of-flame");
-  assert.equal(found.results[0].image, null);
+  // The AJAX search rows carry no cover, so each result's manga page is
+  // opened for its og:image.
+  assert.equal(
+    found.results[0].image,
+    "https://manhwatop.com/wp-content/uploads/2025/07/Mood-Disorder-cover.jpg",
+  );
   assert.equal(searchCalls, 1);
 
   const info = await manhwatop.fetchMangaInfo("mood-disorder");

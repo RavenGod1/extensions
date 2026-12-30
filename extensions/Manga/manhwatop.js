@@ -309,7 +309,7 @@ async function fetchChapterPages(chapterId) {
 
 module.exports = {
   name: "manhwatop",
-  version: "1.0.4",
+  version: "1.0.5",
   baseUrl,
   headerRules: [
     {
