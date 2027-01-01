@@ -1,9 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const path = require("node:path");
 
 const axios = {
   get: async () => ({ data: "" }),
+  post: async () => ({ data: {} }),
 };
 global.axios = axios;
 
@@ -15,95 +17,170 @@ const provider = require(path.join(
   "anixo.js",
 ));
 
-const master = `#EXTM3U
-#EXT-X-STREAM-INF:PROGRAM-ID=1,BANDWIDTH=2300316,RESOLUTION=1920x1080,FRAME-RATE=23.974
-https://anixo.buzz/api/stream/m3u8?t=variant`;
+// Same constants as decryptMegaplayEnc, so the fixture round-trips offline.
+function encPayload(obj) {
+  const key = Buffer.alloc(32);
+  Buffer.from("i?LMTAx0Q6,:}50U", "utf8").copy(key, 0, 0, 16);
+  const iv = Buffer.alloc(16);
+  Buffer.from("W0;27ToaUpl_P%'c", "utf8").copy(iv, 0, 0, 16);
+  const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
+  return Buffer.concat([
+    cipher.update(JSON.stringify(obj), "utf8"),
+    cipher.final(),
+  ]).toString("base64");
+}
 
-function stubApi(overrides = {}) {
-  axios.get = async (url, config = {}) => {
-    const target = String(url);
-    if (target.includes("/index.php")) {
-      const params = config.params || {};
-      const rows = [
-        {
-          mal_id: 16498,
-          anilist_id: 16498,
-          title_english: "Attack on Titan",
-          format: "TV",
-          status: params.status || "FINISHED",
-          year: 2013,
-          average_score: 85,
-          popularity: 1081173,
-          anikoto_sub: 25,
-          anikoto_dub: 25,
-          cover_image: { large: "https://example.test/cover.jpg" },
-        },
-      ];
-      return { data: { results: rows, total: rows.length, pages: 1 } };
-    }
-    if (target.includes("/embed/ani/")) {
-      return {
-        data: `<script>const ticket = "TICKET"; const malId = "16498"; const animeTitle = "Attack on Titan";</script>`,
-      };
-    }
-    if (target.includes("/api/stream/resolve")) {
-      return {
-        data: {
-          success: true,
-          server: "Server 1 (Sora Edge)",
-          streamUrl: "https://anixo.buzz/api/stream/m3u8?t=primary",
-          fallbackStreams: ["https://anixo.buzz/api/stream/m3u8?t=backup"],
-          subtitles: [
-            { url: "https://anixo.buzz/api/stream/vtt?t=en", label: "English" },
-          ],
-        },
-      };
-    }
-    if (target.includes("/api/stream/m3u8")) {
-      return { data: master };
-    }
-    throw new Error(`Unexpected URL: ${target}`);
+function gqlPage(media, pageInfo) {
+  return {
+    data: {
+      data: {
+        Page: { pageInfo: pageInfo || { currentPage: 1, hasNextPage: false, total: media.length }, media },
+      },
+    },
   };
 }
 
-test("sources report the real HLS resolution and the server name", async () => {
-  stubApi();
-  const result = await provider.fetchEpisodeSources("16498:1", "sub");
+const mediaRow = (over = {}) => ({
+  id: 16498,
+  idMal: 16498,
+  status: "FINISHED",
+  format: "TV",
+  season: "SPRING",
+  seasonYear: 2013,
+  episodes: 25,
+  averageScore: 85,
+  popularity: 1081173,
+  title: { romaji: "Shingeki no Kyojin", english: "Attack on Titan", native: "進撃の巨人" },
+  coverImage: { extraLarge: "https://example.test/xl.jpg", large: "https://example.test/l.jpg" },
+  ...over,
+});
 
-  assert.equal(result.sources.length, 2);
+test("catalogue rows come back with AniList ids and AniList titles", async () => {
+  axios.post = async (url, body) => {
+    assert.ok(String(url).includes("graphql.anilist.co"));
+    assert.equal(body.variables.search, "attack on titan");
+    return gqlPage([mediaRow()]);
+  };
+  const result = await provider.SearchAnime("attack on titan");
+  assert.equal(result.results.length, 1);
+  assert.deepEqual(result.results[0], {
+    id: "16498",
+    title: "Attack on Titan",
+    image: "https://example.test/xl.jpg",
+  });
+  assert.equal(result.hasNextPage, false);
+  assert.equal(result.totalPages, 1);
+});
+
+test("catalogue filters use the GraphQL status/format/sort vocabulary", async () => {
+  let seen = null;
+  axios.post = async (url, body) => {
+    seen = body.variables;
+    return gqlPage([mediaRow()], { currentPage: 1, hasNextPage: true, total: 1400 });
+  };
+
+  const ongoing = await provider.fetchRecentEpisodes({ status: "currently-airing" });
+  assert.equal(seen.status, "RELEASING");
+  assert.deepEqual(seen.sort, ["UPDATED_AT"]);
+  assert.equal(ongoing.hasNextPage, true);
+  assert.equal(ongoing.totalPages, 70);
+
+  await provider.fetchRecentEpisodes({ type: "Movie" });
+  assert.equal(seen.format, "MOVIE");
+
+  await provider.fetchRecentEpisodes({ sort: "score" });
+  assert.deepEqual(seen.sort, ["SCORE"]);
+
+  await provider.fetchRecentEpisodes({ genre: "Action" });
+  assert.equal(seen.genre, "Action");
+});
+
+test("sources decrypt the megaplay enc blob and report the HLS resolution", async () => {
+  const master = `#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=2300316,RESOLUTION=1920x1080,FRAME-RATE=23.974
+index-f1-v1-a1.m3u8`;
+  axios.get = async (url) => {
+    const target = String(url);
+    if (target.includes("/stream/ani/")) {
+      // dub track is missing on this title -> <title>Error, no data-id
+      if (target.endsWith("/dub")) return { data: "<html><title>Error - MegaPlay</title></html>" };
+      return { data: '<html><title>File 36088 - MegaPlay</title><div data-id="36088"></div></html>' };
+    }
+    if (target.includes("/stream/getSources")) {
+      return {
+        data: {
+          tracks: [
+            { file: "https://subs.test/en.vtt", label: "English", kind: "captions" },
+            { file: "https://subs.test/thumbs.vtt", kind: "thumbnails" },
+          ],
+          intro: { start: 138, end: 215 },
+          outro: { start: 1452, end: 1542 },
+          server: 4,
+          enc: encPayload({ file: "https://cdn.test/anime/x/master.m3u8" }),
+        },
+      };
+    }
+    if (target.includes("cdn.test")) return { data: master };
+    throw new Error(`Unexpected URL: ${target}`);
+  };
+
+  // sub requested, sub track answers first
+  const result = await provider.fetchEpisodeSources("16498:1", "sub");
+  assert.equal(result.sources.length, 1);
+  assert.equal(result.sources[0].url, "https://cdn.test/anime/x/master.m3u8");
   assert.equal(result.sources[0].quality, "1080p");
-  assert.equal(result.sources[0].name, "Server 1 (Sora Edge)");
-  assert.equal(result.sources[1].quality, "1080p");
-  assert.equal(result.sources[1].name, "Server 1 (Sora Edge) (backup 1)");
+  assert.equal(result.sources[0].name, "MegaPlay");
   assert.equal(result.sources[0].type, "sub");
   assert.equal(result.sources[0].isM3U8, true);
+  assert.deepEqual(result.sources[0].headers, { Referer: "https://megaplay.buzz/" });
+  assert.equal(result.subtitles.length, 1);
   assert.equal(result.subtitles[0].lang, "English");
 });
 
-test("a master without a resolution falls back to the default quality", async () => {
-  stubApi();
-  const originalGet = axios.get;
-  axios.get = async (url, config = {}) => {
-    if (String(url).includes("/api/stream/m3u8")) {
-      return { data: "#EXTM3U\n#EXTINF:10,\nsegment.ts\n" };
+test("a dub request falls back to sub when the dub track is missing", async () => {
+  const master = `#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=1000,RESOLUTION=854x480
+index-480.m3u8`;
+  axios.get = async (url) => {
+    const target = String(url);
+    if (target.includes("/stream/ani/")) {
+      if (target.endsWith("/dub")) return { data: "<html><title>Error - MegaPlay</title></html>" };
+      return { data: '<div data-id="36088"></div>' };
     }
-    return originalGet(url, config);
+    if (target.includes("/stream/getSources")) {
+      return { data: { tracks: [], enc: encPayload({ file: "https://cdn.test/480/master.m3u8" }) } };
+    }
+    if (target.includes("cdn.test")) return { data: master };
+    throw new Error(`Unexpected URL: ${target}`);
   };
 
-  const result = await provider.fetchEpisodeSources("16498:1", "sub");
-  assert.equal(result.sources[0].quality, "default");
+  const result = await provider.fetchEpisodeSources("16498:1", "dub");
+  assert.equal(result.sources.length, 1);
+  assert.equal(result.sources[0].type, "sub");
+  assert.equal(result.sources[0].quality, "480p");
+  assert.equal(result.sources[0].isDub, false);
 });
 
-test("catalogue filters use the API status vocabulary", async () => {
-  stubApi();
-  const ongoing = await provider.fetchRecentEpisodes({
-    status: "currently-airing",
-  });
-  assert.equal(ongoing.results.length, 1);
-
-  const movies = await provider.fetchRecentEpisodes({ type: "Movie" });
-  assert.equal(movies.results.length, 0);
-
-  const dubbed = await provider.fetchRecentEpisodes({ language: "dub" });
-  assert.equal(dubbed.results.length, 1);
+test("episode lists map ani.zip rows in numeric order", async () => {
+  axios.get = async (url) => {
+    assert.ok(String(url).includes("api.ani.zip/mappings?anilist_id=16498"));
+    return {
+      data: {
+        episodeCount: 2,
+        episodes: {
+          "2": { episodeNumber: 2, title: { en: "That Day", ja: "あの日" }, runtime: 24 },
+          "1": { episodeNumber: 1, title: { en: "To You, 2000 Years Ago" } },
+        },
+      },
+    };
+  };
+  const result = await provider.fetchEpisode("16498");
+  assert.equal(result.total, 2);
+  assert.deepEqual(
+    result.episodes.map((e) => [e.id, e.number, e.title, e.duration]),
+    [
+      ["16498:1", 1, "To You, 2000 Years Ago", null],
+      ["16498:2", 2, "That Day", 24],
+    ],
+  );
 });

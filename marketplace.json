@@ -1,15 +1,15 @@
 {
   "Anime": [
     {
-      "name": "animekai",
-      "version": "1.1.6",
+      "name": "reanime",
+      "version": "1.1.0",
       "MinAppVersion": "11.0.0",
-      "statuses": ["Sub & Dub", "Hardsub"],
+      "statuses": ["Sub & Dub", "HLS"],
       "disabled": false
     },
     {
       "name": "anixo",
-      "version": "1.0.5",
+      "version": "1.1.0",
       "MinAppVersion": "11.0.0",
       "statuses": ["Sub & Dub", "HLS"],
       "disabled": false
@@ -57,6 +57,27 @@
       "version": "1.0.2",
       "MinAppVersion": "12.1.4",
       "statuses": ["English", "Novel"],
+      "disabled": false
+    },
+    {
+      "name": "novelarchive",
+      "version": "1.0.0",
+      "MinAppVersion": "12.1.4",
+      "statuses": ["English", "Novel"],
+      "disabled": false
+    },
+    {
+      "name": "novelphoenix",
+      "version": "1.0.0",
+      "MinAppVersion": "12.1.4",
+      "statuses": ["English", "Novel"],
+      "disabled": false
+    },
+    {
+      "name": "mangadoom",
+      "version": "1.0.0",
+      "MinAppVersion": "12.1.4",
+      "statuses": ["English"],
       "disabled": false
     }
   ]

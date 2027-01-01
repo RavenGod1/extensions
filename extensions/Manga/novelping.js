@@ -7,6 +7,12 @@ const axios = global.axios || require("axios");
 const baseUrl = "https://novelping.com";
 const SVG_LINES_PER_PAGE = 42;
 const SVG_LINE_CHARS = 72;
+// /book/ pages reject anything that is not a browser User-Agent (nginx 403 in
+// front of Cloudflare); every other novelping route answers axios's default UA.
+const bookHeaders = {
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+};
 
 function decodeEntities(text) {
   const named = {
@@ -160,7 +166,9 @@ async function searchManga(query, page = 1, filters = {}) {
 }
 
 async function fetchMangaInfo(mangaId) {
-  const { data: html } = await axios.get(`${baseUrl}/book/${mangaId}`);
+  const { data: html } = await axios.get(`${baseUrl}/book/${mangaId}`, {
+    headers: bookHeaders,
+  });
   const source = String(html);
   const descriptionMatch = source.match(
     /<div\b[^>]*id=["']novel-description-content["'][^>]*>([\s\S]*?)<\/div>/i,
@@ -291,7 +299,7 @@ async function fetchChapterPages(chapterId) {
   const url = String(chapterId).startsWith("http")
     ? String(chapterId)
     : `${baseUrl}/book/${chapterId}`;
-  const { data: html } = await axios.get(url);
+  const { data: html } = await axios.get(url, { headers: bookHeaders });
   const source = String(html);
   const startMatch = source.match(
     /<div\b[^>]*id=["']chr-content["'][^>]*>/i,
