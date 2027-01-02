@@ -117,5 +117,16 @@
       ],
       "disabled": false
     }
+  ],
+  "movies-tvshows": [
+    {
+      "name": "multimovies",
+      "version": "1.0.0",
+      "MinAppVersion": "13.2.0",
+      "statuses": [
+        "HLS"
+      ],
+      "disabled": false
+    }
   ]
 }

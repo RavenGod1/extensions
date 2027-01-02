@@ -1,4 +1,4 @@
-// screenscape.me — metadata-only.
+// web.screenscape.fun (official) with screenscape.me as backup — metadata-only.
 //
 // The site is a Next.js (RSC) app whose catalogue is served by an unauthenticated
 // TMDB-shaped JSON API, while its per-title detail API (/api/movies/<id>,
@@ -12,7 +12,10 @@
 // spaces are independent and a bare number would collide between the two.
 const axios = global.axios || require("axios");
 
-const baseUrl = "https://screenscape.me";
+// Official domain first, backup second: siteGet() only falls through to the
+// backup after the primary throws, so a scrape never silently switches hosts.
+const MIRRORS = ["https://web.screenscape.fun", "https://screenscape.me"];
+const baseUrl = MIRRORS[0];
 const IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
 
 // Cloudflare fronts the site; the API routes answer 200 only with a full
@@ -27,8 +30,6 @@ const HEADERS = {
   "Sec-Fetch-Dest": "empty",
   "Sec-Fetch-Mode": "cors",
   "Sec-Fetch-Site": "same-origin",
-  Referer: `${baseUrl}/`,
-  Origin: baseUrl,
 };
 
 const NAV_HEADERS = {
@@ -40,26 +41,40 @@ const NAV_HEADERS = {
   "Upgrade-Insecure-Requests": "1",
 };
 
-async function get(url, headers = HEADERS) {
-  const res = await axios.get(url, {
-    headers,
-    timeout: 25000,
-    responseType: "text",
-    validateStatus: (s) => s < 500,
-  });
-  if (res.status >= 400) {
-    throw new Error(`screenscape: HTTP ${res.status} for ${url}`);
-  }
-  return res.data;
+// Referer/Origin must name the host actually being asked — the API is
+// same-origin-checked, so they are derived per attempt, not hardcoded.
+function headersFor(host, template) {
+  return { ...template, Referer: `${host}/`, Origin: host };
 }
 
-async function getJson(url) {
-  const body = await get(url, HEADERS);
+async function getJson(path) {
+  const body = await siteGet(path, HEADERS);
   const data = typeof body === "string" ? JSON.parse(body) : body;
   if (!data || !Array.isArray(data.results)) {
-    throw new Error(`screenscape: unexpected payload for ${url}`);
+    throw new Error(`screenscape: unexpected payload for ${path}`);
   }
   return data;
+}
+
+async function siteGet(path, template = HEADERS) {
+  let lastErr = null;
+  for (const host of MIRRORS) {
+    try {
+      const res = await axios.get(`${host}${path}`, {
+        headers: headersFor(host, template),
+        timeout: 25000,
+        responseType: "text",
+        validateStatus: (s) => s < 500,
+      });
+      if (res.status >= 400) {
+        throw new Error(`screenscape: HTTP ${res.status} for ${host}${path}`);
+      }
+      return res.data;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error(`screenscape: all mirrors failed for ${path}`);
 }
 
 // TMDB numeric genre ids -> the exact labels the GUI's genre dropdown offers
@@ -187,8 +202,8 @@ function pageResult(rows, page, totalPages, hasNextPage) {
 async function fetchRecentEpisodes(filters = {}) {
   const page = Math.max(1, Number(filters.page) || 1);
   const [movies, tv] = await Promise.all([
-    getJson(`${baseUrl}/api/movies/popular?page=${page}`),
-    getJson(`${baseUrl}/api/tv/popular?page=${page}`),
+    getJson(`/api/movies/popular?page=${page}`),
+    getJson(`/api/tv/popular?page=${page}`),
   ]);
 
   const rows = interleave(movies.results || [], tv.results || [])
@@ -217,7 +232,7 @@ async function SearchAnime(query, filters = {}) {
   const page = Math.max(1, Number(filters.page) || 1);
 
   const data = await getJson(
-    `${baseUrl}/api/search?q=${encodeURIComponent(q)}&page=${page}`,
+    `/api/search?q=${encodeURIComponent(q)}&page=${page}`,
   );
   const raw = (data.results || []).filter(
     (item) =>
@@ -269,7 +284,10 @@ function splitGenres(value) {
 
 async function AnimeInfo(id) {
   const parsed = parseId(id);
-  const html = await get(`${baseUrl}/${parsed.kind}/${parsed.tmdbId}`, NAV_HEADERS);
+  const html = await siteGet(
+    `/${parsed.kind}/${parsed.tmdbId}`,
+    NAV_HEADERS,
+  );
   const ld = parseJsonLd(html);
   if (!ld || !ld.name) {
     throw new Error(`screenscape: no detail metadata for ${id}`);

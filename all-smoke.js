@@ -94,6 +94,40 @@ async function check(label, fn, opts = {}) {
     }
   }
 
+  // ---------------- MOVIES / TV ----------------
+  for (const name of ["multimovies"]) {
+    console.log(`\n=== ${name} ===`);
+    const p = load("movies-tvshows", name);
+    await check(`${name}.fetchRecentEpisodes({})`, () => p.fetchRecentEpisodes({}));
+    const sr = await check(`${name}.SearchAnime("batman")`, () => p.SearchAnime("batman"));
+    const rows = (sr && sr.results) || [];
+
+    // Movie chain — this is the one that must yield a playable source.
+    const movie = rows.find((r) => r.type === "Movie");
+    if (movie) {
+      await check(`${name}.AnimeInfo(movie)`, () => p.AnimeInfo(movie.id));
+      const ep = await check(`${name}.fetchEpisode(movie)`, () => p.fetchEpisode(movie.id));
+      const epId = ep && ep.episodes && ep.episodes[0] && ep.episodes[0].id;
+      if (epId)
+        await check(`${name}.fetchEpisodeSources(movie)`, () => p.fetchEpisodeSources(epId, "sub"));
+      else console.log(`  SKIP ${name}.fetchEpisodeSources (no movie episode id)`);
+    } else console.log(`  SKIP ${name} movie chain (search returned no movie)`);
+
+    // TV chain — episodes must list with real titles, but every embed host
+    // returns an empty payload on the site today, so empty is the right answer.
+    const tv = rows.find((r) => r.type === "TV");
+    if (tv) {
+      await check(`${name}.AnimeInfo(tv)`, () => p.AnimeInfo(tv.id));
+      const ep = await check(`${name}.fetchEpisode(tv)`, () => p.fetchEpisode(tv.id));
+      const epId = ep && ep.episodes && ep.episodes[0] && ep.episodes[0].id;
+      if (epId)
+        await check(`${name}.fetchEpisodeSources(tv)`, () => p.fetchEpisodeSources(epId, "sub"), {
+          emptyIsOk: true,
+        });
+      else console.log(`  SKIP ${name}.fetchEpisodeSources (no tv episode id)`);
+    } else console.log(`  SKIP ${name} tv chain (search returned no tv)`);
+  }
+
   console.log(`\n${failures ? `FAILURES: ${failures}` : "ALL PASS"}`);
   process.exit(failures ? 1 : 0);
 })().catch((e) => {
