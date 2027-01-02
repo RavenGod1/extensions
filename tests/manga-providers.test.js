@@ -15,7 +15,6 @@ const manhwatop = load("manhwatop");
 const novelping = load("novelping");
 const novelarchive = load("novelarchive");
 const novelphoenix = load("novelphoenix");
-const mangadoom = load("mangadoom");
 
 test("Atu Moe maps catalogue, metadata, chapters, and CDN pages", async () => {
   axios.get = async (url) => {
@@ -527,69 +526,4 @@ test("NovelPhoenix maps lazy cards, detail meta, balanced reader container, and 
   assert.match(svg, /Nested note\./);
   assert.match(svg, /Final para &#38; done\./);
   assert.doesNotMatch(svg, /Leaked nav text/);
-});
-
-test("MangaDoom maps latest/search cards, detail dl meta, chapter list, and all-pages images", async () => {
-  const latestHtml = `<div class="row"><dl> <div class="manga-cover"> <a href="https://manga-doom.com/one-piece1" class="manga-info-qtip" data-hasqtip="0" oldtitle="One Piece" title="One Piece"> <img src="https://manga-doom.com/pictures/109/1461242075.jpg" alt="One Piece"> </a> </div><dt>x</dt></dl><dl> <div class="manga-cover"> <a href="https://manga-doom.com/solo-leveling" class="manga-info-qtip" title="Solo Leveling"> <img src="https://manga-doom.com/pictures/2/solo.jpg" alt="Solo Leveling"> </a> </div></dl></div><a href="/latest-chapters/2">2</a>`;
-  const searchHtml = `<div class="row"><div class="col-md-4"> <a href="https://manga-doom.com/one-piece1"> <img src="https://manga-doom.com/pictures/109/1461242075.jpg" alt="One Piece" class="img-responsive mobile-img"> </a> </div> <div class="col-md-8"> <dl class="dl-horizontal"> <dt class="manga-title"> <a href="https://manga-doom.com/one-piece1" title="Stanle">One Piece</a> </dt> </dl> </div></div><a href="/advanced-search?term=one+piece&amp;page=2">2</a>`;
-  const detailHtml = `<title>Read One Piece Manga</title><meta property="og:image" content="https://manga-doom.com/pictures/109/1461242075.jpg"><meta property="og:description" content="Read One Piece manga online."><div class="container manga-info"> <div class="row"> <div class="col-md-8"> <div class="content"> <div class="content-inner inner-page"> <h5 class="widget-heading">One Piece</h5> <div class="row"> <div class="col-md-4"> <img src="https://9giiu0g54k8c.redirectto.cc/s16/manga/109/1461242075.jpg" alt="One Piece" class="img-responsive mobile-img"> </div> <div class="col-md-8"> <dl class="dl-horizontal"> <dt>Alternative Name:</dt> <dd>ワンピース, 海贼王</dd> <dt>Status:</dt> <dd>-</dd> <dt>Categories:</dt> <dd> <a href="https://manga-doom.com/category/action" title="Action">Action</a>, <a href="https://manga-doom.com/category/adventure" title="Adventure">Adventure</a> </dd> <dt>Type :</dt> <dd>Japanese</dd> <dt>Author:</dt> <dd>Oda Eiichiro</dd> </dl> </div> </div> </div> </div> </div> </div><div id="chapter_list"> <h5 class="widget-heading">Chapter list</h5> <ul class="chapter-list"> <li> <a href="https://manga-doom.com/one-piece1/2"> <span class="val">One Piece - 2 </span> <span class="date"> 2 Days</span> </a> </li> <li> <a href="https://manga-doom.com/one-piece1/1"> <span class="val">One Piece - 1 </span> <span class="date"> 9 Days</span> </a> </li> </ul> </div>`;
-  const pagesHtml = `<div class="reader"><img src="https://9giiu0g54k8c.redirectto.cc/s16/manga/109/chapters/2/1.jpg"><img src="https://9giiu0g54k8c.redirectto.cc/s16/manga/109/chapters/2/2.jpg"><img src="https://manga-doom.com/logo.png"></div>`;
-
-  axios.get = async (url, config) => {
-    if (url.includes("/latest-chapters")) return { data: latestHtml };
-    if (url.includes("/advanced-search")) {
-      assert.equal(config.params.term, "one piece");
-      return { data: searchHtml };
-    }
-    if (url.includes("/all-pages")) return { data: pagesHtml };
-    if (url.endsWith("/one-piece1")) return { data: detailHtml };
-    throw new Error(`Unexpected MangaDoom URL: ${url}`);
-  };
-
-  const latest = await mangadoom.latestManga(1);
-  assert.equal(latest.results.length, 2);
-  assert.equal(latest.results[0].id, "one-piece1");
-  assert.equal(latest.results[0].title, "One Piece");
-  assert.equal(latest.totalPages, 2);
-
-  const search = await mangadoom.searchManga("one piece", 1);
-  assert.equal(search.results[0].id, "one-piece1");
-  assert.equal(search.results[0].image, "https://manga-doom.com/pictures/109/1461242075.jpg");
-  assert.equal(search.totalPages, 2);
-
-  const info = await mangadoom.fetchMangaInfo("one-piece1");
-  assert.equal(info.title, "One Piece");
-  assert.equal(info.author, "Oda Eiichiro");
-  // Site reports "-"; that is unknown, not a status.
-  assert.equal(info.status, "Unknown");
-  assert.deepEqual(info.genres, ["Action", "Adventure"]);
-  assert.equal(info.altNames, "ワンピース, 海贼王");
-  assert.equal(info.type, "Japanese");
-  assert.match(info.description, /Read One Piece manga online/);
-
-  const chapters = await mangadoom.fetchChapters("one-piece1");
-  assert.equal(chapters.total, 2);
-  assert.equal(chapters.Chapters[0].number, 2);
-  assert.equal(chapters.Chapters[0].id, "https://manga-doom.com/one-piece1/2");
-
-  const pages = await mangadoom.fetchChapterPages(chapters.Chapters[0].id);
-  // Non-page images (logo) are filtered out by the /chapters/<n>/<m> pattern.
-  assert.equal(pages.length, 2);
-  assert.equal(pages[0].page, 1);
-  // The CDN 403s without a manga-doom Referer, and the reader's spread view +
-  // thumbnails render <img src> directly with no proxy fallback, so pages are
-  // handed back pre-wrapped in the app's own /api/image proxy.
-  assert.equal(
-    pages[0].img,
-    "/api/image?url=" +
-      encodeURIComponent(
-        "https://9giiu0g54k8c.redirectto.cc/s16/manga/109/chapters/2/1.jpg",
-      ),
-  );
-  // The headerRule must still be declared: the proxy relies on it to attach
-  // the Referer that makes the CDN answer 200.
-  const rule = mangadoom.headerRules.find((r) =>
-    r.match.some((m) => m === "redirectto.cc"),
-  );
-  assert.equal(rule.headers.Referer, "https://manga-doom.com/");
 });

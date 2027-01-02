@@ -48,15 +48,12 @@ async function check(label, fn, opts = {}) {
 
 (async () => {
   // ---------------- MANGA ----------------
-  for (const name of ["atsu", "mangakatana", "manhwatop", "novelping", "novelarchive", "novelphoenix", "mangadoom"]) {
+  for (const name of ["atsu", "mangakatana", "manhwatop", "novelping", "novelarchive", "novelphoenix"]) {
     console.log(`\n=== ${name} ===`);
     const p = load("Manga", name);
     const latest = await check(`${name}.latestManga(1)`, () => p.latestManga(1));
-    // "one piece" tops out at a chapter-less doujin on manga-doom, which the
-    // empty-result check below would flag as a failure even though the
-    // extension is right; these queries land on real multi-chapter series.
-    const q =
-      name === "novelping" || name === "mangadoom" ? "berserk" : "one piece";
+    // These queries land on real multi-chapter series for the empty-result check.
+    const q = name === "novelping" ? "berserk" : "one piece";
     const sr = await check(`${name}.searchManga(${q})`, () => p.searchManga(q, 1));
     const id = sr && sr.results && sr.results[0] && sr.results[0].id;
     if (id) {
@@ -91,7 +88,7 @@ async function check(label, fn, opts = {}) {
   }
 
   // ---------------- MOVIES / TV ----------------
-  for (const name of ["multimovies", "screenscape"]) {
+  for (const name of ["multimovies"]) {
     console.log(`\n=== ${name} ===`);
     const p = load("movies-tvshows", name);
     await check(`${name}.fetchRecentEpisodes({})`, () => p.fetchRecentEpisodes({}));
@@ -105,11 +102,7 @@ async function check(label, fn, opts = {}) {
       const ep = await check(`${name}.fetchEpisode(movie)`, () => p.fetchEpisode(movie.id));
       const epId = ep && ep.episodes && ep.episodes[0] && ep.episodes[0].id;
       if (epId)
-        await check(`${name}.fetchEpisodeSources(movie)`, () => p.fetchEpisodeSources(epId, "sub"), {
-          // screenscape is metadata-only: its stream endpoint is auth-gated, so
-          // an empty list is the honest answer, not a failure.
-          emptyIsOk: name === "screenscape",
-        });
+        await check(`${name}.fetchEpisodeSources(movie)`, () => p.fetchEpisodeSources(epId, "sub"));
       else console.log(`  SKIP ${name}.fetchEpisodeSources (no movie episode id)`);
     } else console.log(`  SKIP ${name} movie chain (search returned no movie)`);
 

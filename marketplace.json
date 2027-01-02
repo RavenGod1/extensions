@@ -98,15 +98,6 @@
         "Novel"
       ],
       "disabled": false
-    },
-    {
-      "name": "mangadoom",
-      "version": "1.0.0",
-      "MinAppVersion": "12.1.4",
-      "statuses": [
-        "English"
-      ],
-      "disabled": false
     }
   ],
   "movies-tvshows": [
@@ -116,15 +107,6 @@
       "MinAppVersion": "13.2.0",
       "statuses": [
         "HLS"
-      ],
-      "disabled": false
-    },
-    {
-      "name": "screenscape",
-      "version": "1.0.0",
-      "MinAppVersion": "13.2.0",
-      "statuses": [
-        "Metadata Only"
       ],
       "disabled": false
     }
