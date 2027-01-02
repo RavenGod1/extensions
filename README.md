@@ -9,6 +9,46 @@ This repository contains official extensions and index parsers for [StrawVerse](
 
 StrawVerse features a **decentralized multi-repository architecture**. Anyone can create and host their own extensions repository on GitHub, and StrawVerse users can add custom repositories directly through the in-app Extensions Marketplace.
 
+## 📚 Included Extensions
+
+Install any of these from the in-app **Extensions Marketplace** — add this repo, then install with the `@RavenGod1` badge.
+
+### Anime
+
+| Extension | Version | Features |
+|-----------|---------|----------|
+| **reanime** | 1.2.0 | Sub & Dub · HLS |
+| **anixo** | 1.1.0 | Sub & Dub · HLS |
+| **piratexplay** | 1.0.10 | Multi Audio · HLS |
+| **tooniboy** | 1.0.4 | Multi Audio · HLS |
+
+### Manga
+
+| Extension | Version | Features |
+|-----------|---------|----------|
+| **atsu** | 1.0.2 | English |
+| **manhwatop** | 1.0.5 | English |
+| **mangakatana** | 1.2.0 | English |
+| **novelping** | 1.0.2 | English · Novel |
+| **novelarchive** | 1.0.0 | English · Novel |
+| **novelphoenix** | 1.0.0 | English · Novel |
+
+### Movies & TV
+
+| Extension | Version | Features |
+|-----------|---------|----------|
+| **multimovies** | 1.0.0 | HLS (movies + TV listings) |
+
+## 📝 Recent Changes
+
+**2027-01-02**
+
+- **Added `multimovies`** — new **Movies & TV** (`movies-tvshows`) category: movie/TV catalog with playable HLS movie sources.
+- **Removed `mangadoom`** (blocked site-side with 403s) and **`screenscape`** (metadata-only — its stream endpoint is auth-gated, so it never served playback).
+- **Fixed** `multimovies` episode-id handling: it now strips the download queue's raw track suffix (`-en`, `-sub`, …), which was 404-ing movie downloads.
+- **`reanime` replaces `animekai`**, **`anixo` reworked** for anixo.live, and additional manga sources added.
+- Result rows now include **status / type / genres** so the GUI catalog filters work.
+
 ---
 
 ## 🛠️ Developing Your Own Extensions
