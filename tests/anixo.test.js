@@ -161,6 +161,32 @@ index-480.m3u8`;
   assert.equal(result.sources[0].isDub, false);
 });
 
+test("200 + empty episode maps fall through to tmdb and log why (unmapped entries)", async () => {
+  // The shape unmapped AniList entries (TVCM/MUSIC/TV_SHORT/ONA) return:
+  // HTTP 200 with episodes:{} — both upstreams, so the list stays empty.
+  const seen = [];
+  axios.get = async (url) => {
+    const target = String(url);
+    seen.push(target);
+    if (target.includes("api.ani.zip")) return { data: { episodes: {}, mappings: {} } };
+    if (target.includes("/api/tmdb/episodes/")) return { data: { episodes: {} } };
+    throw new Error(`Unexpected URL: ${target}`);
+  };
+  const logged = [];
+  const origError = console.error;
+  console.error = (...args) => logged.push(args.join(" "));
+  try {
+    const result = await provider.fetchEpisode("183827");
+    assert.equal(result.episodes.length, 0);
+    assert.equal(result.total, 0);
+  } finally {
+    console.error = origError;
+  }
+  assert.equal(seen.length, 2, "ani.zip empty must fall through to the tmdb endpoint");
+  assert.equal(logged.length, 1);
+  assert.ok(logged[0].includes("183827"));
+});
+
 test("episode lists map ani.zip rows in numeric order", async () => {
   axios.get = async (url) => {
     assert.ok(String(url).includes("api.ani.zip/mappings?anilist_id=16498"));

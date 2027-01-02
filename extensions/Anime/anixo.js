@@ -185,21 +185,29 @@ async function AnimeInfo(id) {
 
 async function fetchEpisode(id, page = 1) {
   let raw = null;
+  const problems = [];
+  // 200 + episodes:{} counts as "no data" (unmapped entries), so the fallback still runs.
+  const hasEpisodes = (data) =>
+    data && data.episodes && Object.keys(data.episodes).length > 0;
   try {
     const res = await axios.get(`${ANIZIP}?anilist_id=${encodeURIComponent(id)}`, {
       timeout: 15000,
     });
     const data = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
-    if (data && data.episodes) raw = data.episodes;
-  } catch (_) {}
+    if (hasEpisodes(data)) raw = data.episodes;
+  } catch (err) {
+    problems.push(`ani.zip: ${err.message}`);
+  }
   if (!raw) {
     try {
       const res = await axios.get(`${TMDB_EPISODES}/${encodeURIComponent(id)}`, {
         timeout: 15000,
       });
       const data = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
-      if (data && data.episodes) raw = data.episodes;
-    } catch (_) {}
+      if (hasEpisodes(data)) raw = data.episodes;
+    } catch (err) {
+      problems.push(`tmdb: ${err.message}`);
+    }
   }
 
   const episodes = Object.keys(raw || {})
@@ -214,6 +222,14 @@ async function fetchEpisode(id, page = 1) {
         duration: Number(ep.runtime || ep.length) || null,
       };
     });
+
+  if (!episodes.length) {
+    // Normal for unmapped entries (TVCM/MUSIC/TV_SHORT/ONA): the mapping APIs
+    // know the id but carry no cross-ids, so there is nothing to list or play.
+    console.error(
+      `anixo: no episodes for anilist id ${id} (${problems.join("; ") || "ani.zip + tmdb returned empty episode maps"})`,
+    );
+  }
 
   return { episodes, totalPages: 1, total: episodes.length, currentPage: 1 };
 }
@@ -358,7 +374,7 @@ async function healId({ oldId, title, folderName }) {
 
 module.exports = {
   name: "anixo",
-  version: "1.1.0",
+  version: "1.1.1",
   // Languages the app can offer in its "Others" picker.
   statuses: ["Sub & Dub", "HLS"],
   baseUrl,
