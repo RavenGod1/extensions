@@ -324,15 +324,26 @@ function parseId(id) {
   throw new Error(`multimovies: unknown id ${raw}`);
 }
 
-// The download queue appends the requested track to the id (queue.js:1069) and
-// the Movies path forwards it unstripped (the anime path strips it in
-// AnimeManga.js:284). Left on, "-sub" becomes part of the slug — /movie/<slug>-sub
-// 404s — and it also breaks the s<N>e<M> match, silently collapsing every TV
-// episode to 1x1. Every entry point that builds a URL from an id strips it here.
-const stripTrack = (id) => String(id || "").replace(/-(sub|dub|hsub|both)$/, "");
+// The download queue appends the requested track to the id (queue.js:1070) and
+// passes that same value as `category` (queue.js:1081, mpvPlayer.js:1129), while
+// the Movies path forwards the id unstripped (the anime path strips it in
+// AnimeManga.js:284). The suffix is the RAW subdub value — language codes like
+// "-en" occur on real download tasks, which a fixed sub|dub list misses — so
+// strip the exact category when the caller passes one, plus the fixed track
+// names as the fallback for callers that don't. Left on, the suffix becomes
+// part of the slug (/movie/<slug>-en 404s), and on a TV id it also breaks the
+// s<N>e<M> match, silently collapsing every TV episode to 1x1.
+const stripTrack = (id, category) => {
+  let s = String(id || "");
+  if (category) {
+    const tok = String(category).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    s = s.replace(new RegExp(`-${tok}$`), "");
+  }
+  return s.replace(/-(sub|dub|hsub|both)$/, "");
+};
 
-function parseEpisodeId(episodeId) {
-  const raw = stripTrack(episodeId);
+function parseEpisodeId(episodeId, category) {
+  const raw = stripTrack(episodeId, category);
   const hash = raw.lastIndexOf("#");
   const base = hash === -1 ? raw : raw.slice(0, hash);
   const tail = hash === -1 ? "" : raw.slice(hash + 1);
@@ -466,8 +477,8 @@ function extractVidriftSources(html, embedUrl) {
 // Movies and TV share one path: resolve the embed, read its inline payload.
 // TV returns [] today because that payload is empty — deliberately, so the app
 // shows NO_SOURCES_AVAILABLE instead of a broken player.
-async function fetchEpisodeSources(episodeId) {
-  const parsed = parseEpisodeId(episodeId);
+async function fetchEpisodeSources(episodeId, category) {
+  const parsed = parseEpisodeId(episodeId, category);
 
   // TV embeds are declared per episode, on the episode page — the series page
   // only offers season/episode links. A movie's embed sits on its detail page.

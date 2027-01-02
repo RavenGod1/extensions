@@ -378,6 +378,15 @@ test("the queue's -sub/-dub track suffix never reaches the slug or the episode",
   // an id with no suffix is untouched
   const clean = await provider.fetchEpisode("tv-breaking-bad-1396");
   assert.equal(clean.episodes[0].number, 5);
+
+  // the suffix is the RAW subdub value: language codes like -en occur on real
+  // download tasks (movie-batman-mask-of-the-phantasm-en) and the fixed sub|dub
+  // list misses them — the exact category the caller passes (queue.js:1081,
+  // mpvPlayer.js:1129) is the token to strip.
+  seen.length = 0;
+  await provider.fetchEpisodeSources("movie-the-matrix-603-en", "en");
+  assert.ok(seen[0].includes("/movie/the-matrix-603"), seen[0]);
+  assert.ok(!seen[0].includes("-en"), seen[0]);
 });
 
 test("ids are namespaced and garbage is rejected", async () => {

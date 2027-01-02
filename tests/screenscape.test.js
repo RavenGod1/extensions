@@ -11,7 +11,7 @@ const provider = require(path.join(
   __dirname,
   "..",
   "extensions",
-  "Anime",
+  "movies-tvshows",
   "screenscape.js",
 ));
 

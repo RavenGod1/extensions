@@ -72,7 +72,7 @@ async function check(label, fn, opts = {}) {
   }
 
   // ---------------- ANIME ----------------
-  for (const name of ["reanime", "anixo", "piratexplay", "tooniboy", "screenscape"]) {
+  for (const name of ["reanime", "anixo", "piratexplay", "tooniboy"]) {
     console.log(`\n=== ${name} ===`);
     const p = load("Anime", name);
     await check(`${name}.fetchRecentEpisodes({})`, () => p.fetchRecentEpisodes({}));
@@ -83,11 +83,7 @@ async function check(label, fn, opts = {}) {
       const ep = await check(`${name}.fetchEpisode`, () => p.fetchEpisode(id));
       const epId = ep && ep.episodes && ep.episodes[0] && ep.episodes[0].id;
       if (epId)
-        await check(`${name}.fetchEpisodeSources`, () => p.fetchEpisodeSources(epId, "sub"), {
-          // screenscape is metadata-only: it deliberately returns no sources
-          // because its stream endpoint is auth-gated. That is not a failure.
-          emptyIsOk: name === "screenscape",
-        });
+        await check(`${name}.fetchEpisodeSources`, () => p.fetchEpisodeSources(epId, "sub"));
       else console.log(`  SKIP ${name}.fetchEpisodeSources (no episode id)`);
     } else {
       console.log(`  SKIP ${name} detail chain (no search result)`);
@@ -95,7 +91,7 @@ async function check(label, fn, opts = {}) {
   }
 
   // ---------------- MOVIES / TV ----------------
-  for (const name of ["multimovies"]) {
+  for (const name of ["multimovies", "screenscape"]) {
     console.log(`\n=== ${name} ===`);
     const p = load("movies-tvshows", name);
     await check(`${name}.fetchRecentEpisodes({})`, () => p.fetchRecentEpisodes({}));
@@ -109,7 +105,11 @@ async function check(label, fn, opts = {}) {
       const ep = await check(`${name}.fetchEpisode(movie)`, () => p.fetchEpisode(movie.id));
       const epId = ep && ep.episodes && ep.episodes[0] && ep.episodes[0].id;
       if (epId)
-        await check(`${name}.fetchEpisodeSources(movie)`, () => p.fetchEpisodeSources(epId, "sub"));
+        await check(`${name}.fetchEpisodeSources(movie)`, () => p.fetchEpisodeSources(epId, "sub"), {
+          // screenscape is metadata-only: its stream endpoint is auth-gated, so
+          // an empty list is the honest answer, not a failure.
+          emptyIsOk: name === "screenscape",
+        });
       else console.log(`  SKIP ${name}.fetchEpisodeSources (no movie episode id)`);
     } else console.log(`  SKIP ${name} movie chain (search returned no movie)`);
 
