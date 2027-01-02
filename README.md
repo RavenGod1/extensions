@@ -17,7 +17,6 @@ Install any of these from the in-app **Extensions Marketplace** — add this rep
 
 | Extension | Version | Features |
 |-----------|---------|----------|
-| **reanime** | 1.2.0 | Sub & Dub · HLS |
 | **anixo** | 1.1.0 | Sub & Dub · HLS |
 | **piratexplay** | 1.0.10 | Multi Audio · HLS |
 | **tooniboy** | 1.0.4 | Multi Audio · HLS |
@@ -45,7 +44,7 @@ Install any of these from the in-app **Extensions Marketplace** — add this rep
 - **Added `multimovies`** — new **Movies & TV** (`movies-tvshows`) category: movie/TV catalog with playable HLS movie sources.
 - **Removed `mangadoom`** (blocked site-side with 403s) and **`screenscape`** (metadata-only — its stream endpoint is auth-gated, so it never served playback).
 - **Fixed** `multimovies` episode-id handling: it now strips the download queue's raw track suffix (`-en`, `-sub`, …), which was 404-ing movie downloads.
-- **`reanime` replaces `animekai`**, **`anixo` reworked** for anixo.live, and additional manga sources added.
+- **Removed `reanime`** — its only stream host (flixcloud) decrypts client-side and the hub forbids the server+WASM playback needs, so it could never play; piratexplay/tooniboy/anixo cover playback. **`anixo` reworked** for anixo.live, and additional manga sources added.
 - Result rows now include **status/type/genres** so the GUI catalog filters work.
 
 ---

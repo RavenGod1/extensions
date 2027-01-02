@@ -69,7 +69,7 @@ async function check(label, fn, opts = {}) {
   }
 
   // ---------------- ANIME ----------------
-  for (const name of ["reanime", "anixo", "piratexplay", "tooniboy"]) {
+  for (const name of ["anixo", "piratexplay", "tooniboy"]) {
     console.log(`\n=== ${name} ===`);
     const p = load("Anime", name);
     await check(`${name}.fetchRecentEpisodes({})`, () => p.fetchRecentEpisodes({}));
