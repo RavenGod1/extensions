@@ -333,11 +333,19 @@ function parseSearchCards(html) {
     const title = (img.attr("alt") || $(el).attr("title") || "").trim();
     if (!title) return; // nav/footer links carry no card image
     seen.add(m[1]);
-    results.push({
+    // The card itself only holds the cover; its wrapper prints the format
+    // ("TV· 23m", "MOVIE· 1h 52m"). The format filter compares item.type
+    // against the label, so read it off the wrapper rather than leaving the
+    // field absent — an absent field makes the filter pass everything.
+    const meta = ($(el).parent().text() || "").replace(/\s+/g, " ");
+    const fm = /\b(TV|MOVIE|OVA|ONA|TV_SHORT|SPECIAL|MANHWA|NOVEL)\b/i.exec(meta);
+    const row = {
       id: m[1],
       title,
       image: img.attr("src") || img.attr("data-src") || null,
-    });
+    };
+    if (fm) row.type = fm[1].toUpperCase();
+    results.push(row);
   });
   return results;
 }
@@ -417,7 +425,19 @@ async function fetchRecentEpisodes(filters = {}) {
     currentPage: 1,
     hasNextPage: false,
     totalPages: 1,
-    results: results.map((r) => ({ id: r.id, title: r.title, image: r.image })),
+    // status/type/genres must ride on the row: the GUI applies status/genre/
+    // format filters client-side in matchItemFilters (Catalog.jsx), which
+    // silently passes everything when the field is missing. `status` goes
+    // through mapStatus() because the filter compares against "airing" and
+    // "completed" — raw AniList "RELEASING" matches neither.
+    results: results.map((r) => ({
+      id: r.id,
+      title: r.title,
+      image: r.image,
+      status: mapStatus(r._status),
+      type: r._format,
+      genres: r._genres,
+    })),
   };
 }
 
@@ -607,7 +627,7 @@ async function onInfoFetched({ id, info, api }) {
 
 module.exports = {
   name: "reanime",
-  version: "1.1.0",
+  version: "1.2.0",
   // Languages the app can offer in its "Others" picker.
   statuses: ["Sub & Dub", "HLS"],
   baseUrl,

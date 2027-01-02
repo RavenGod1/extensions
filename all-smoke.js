@@ -18,7 +18,7 @@ const timeout = (p, ms, label) =>
   Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`timeout ${ms}ms`)), ms))]);
 
 let failures = 0;
-async function check(label, fn) {
+async function check(label, fn, opts = {}) {
   const t0 = Date.now();
   try {
     const r = await timeout(fn(), 30000, label);
@@ -30,7 +30,9 @@ async function check(label, fn) {
     const n = Array.isArray(arr) ? arr.length : r && r.title ? `title=${JSON.stringify(String(r.title).slice(0, 40))}` : "ok";
     // An empty result from a function with a catch-all is a hidden failure,
     // not a pass (novelping.fetchChapters used to swallow its 403 this way).
-    if (Array.isArray(arr) && arr.length === 0) {
+    // A metadata-only extension returns no sources on purpose, so its empty
+    // list is the correct answer rather than a swallowed error.
+    if (Array.isArray(arr) && arr.length === 0 && !opts.emptyIsOk) {
       failures++;
       console.log(`  FAIL ${label.padEnd(34)} ${String(ms).padStart(5)}ms  EMPTY result`);
       return null;
@@ -70,7 +72,7 @@ async function check(label, fn) {
   }
 
   // ---------------- ANIME ----------------
-  for (const name of ["reanime", "anixo", "piratexplay", "tooniboy"]) {
+  for (const name of ["reanime", "anixo", "piratexplay", "tooniboy", "screenscape"]) {
     console.log(`\n=== ${name} ===`);
     const p = load("Anime", name);
     await check(`${name}.fetchRecentEpisodes({})`, () => p.fetchRecentEpisodes({}));
@@ -80,7 +82,12 @@ async function check(label, fn) {
       await check(`${name}.AnimeInfo`, () => p.AnimeInfo(id));
       const ep = await check(`${name}.fetchEpisode`, () => p.fetchEpisode(id));
       const epId = ep && ep.episodes && ep.episodes[0] && ep.episodes[0].id;
-      if (epId) await check(`${name}.fetchEpisodeSources`, () => p.fetchEpisodeSources(epId, "sub"));
+      if (epId)
+        await check(`${name}.fetchEpisodeSources`, () => p.fetchEpisodeSources(epId, "sub"), {
+          // screenscape is metadata-only: it deliberately returns no sources
+          // because its stream endpoint is auth-gated. That is not a failure.
+          emptyIsOk: name === "screenscape",
+        });
       else console.log(`  SKIP ${name}.fetchEpisodeSources (no episode id)`);
     } else {
       console.log(`  SKIP ${name} detail chain (no search result)`);

@@ -179,6 +179,14 @@ function toPublicItems(items) {
     id: item.id,
     title: item.title,
     image: item.image,
+    // Keep status/genres on the row: the GUI applies the status and genre
+    // filters client-side in matchItemFilters (Catalog.jsx), and silently
+    // passes everything when the field is missing. `genres` is the slug list
+    // because the filter does a substring test against labels like "Romance"
+    // and "School" — both are substrings of the slugs. Callers already ran
+    // applyItemFilters server-side with the same values, so the two agree.
+    status: item.status || "",
+    genres: (item.genreSlugs || []).join(","),
   }));
 }
 
@@ -407,7 +415,7 @@ async function fetchChapterPages(chapterId) {
 
 module.exports = {
   name: "mangakatana",
-  version: "1.1.0",
+  version: "1.2.0",
   baseUrl,
   headerRules: [
     {

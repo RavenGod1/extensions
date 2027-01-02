@@ -52,6 +52,19 @@ function meta(html, key) {
   return m ? decodeEntities(m[1] || m[2] || "") : "";
 }
 
+// The page CDN (9giiu0g54k8c.redirectto.cc) answers 403 to any request without
+// `Referer: https://manga-doom.com/`. The app only attaches headerRules on
+// requests that go through its /api/image proxy, so a raw <img src> 403s first
+// and only then self-heals via LazyMangaPage's onError retry (MangaReader.jsx:90)
+// — one failed request plus an error flash per page, re-paid on every remount of
+// the virtualized list. Returning the proxied URL up front skips that; the GUI
+// already emits this same relative form itself.
+function viaAppProxy(img) {
+  return /^https?:\/\//i.test(img)
+    ? `/api/image?url=${encodeURIComponent(img)}`
+    : img;
+}
+
 function slugFrom(href) {
   try {
     const segs = new URL(href, baseUrl).pathname.split("/").filter(Boolean);
@@ -219,7 +232,7 @@ async function fetchChapterPages(chapterId) {
   for (const m of html.matchAll(
     /<img[^>]+src="([^"]+\/chapters\/\d+\/\d+\.(?:jpg|jpeg|png|webp))"/g,
   )) {
-    pages.push({ page: pages.length + 1, img: m[1] });
+    pages.push({ page: pages.length + 1, img: viaAppProxy(m[1]) });
   }
   return pages;
 }

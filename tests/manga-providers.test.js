@@ -576,8 +576,20 @@ test("MangaDoom maps latest/search cards, detail dl meta, chapter list, and all-
   // Non-page images (logo) are filtered out by the /chapters/<n>/<m> pattern.
   assert.equal(pages.length, 2);
   assert.equal(pages[0].page, 1);
+  // The CDN 403s without a manga-doom Referer, and the reader's spread view +
+  // thumbnails render <img src> directly with no proxy fallback, so pages are
+  // handed back pre-wrapped in the app's own /api/image proxy.
   assert.equal(
     pages[0].img,
-    "https://9giiu0g54k8c.redirectto.cc/s16/manga/109/chapters/2/1.jpg",
+    "/api/image?url=" +
+      encodeURIComponent(
+        "https://9giiu0g54k8c.redirectto.cc/s16/manga/109/chapters/2/1.jpg",
+      ),
   );
+  // The headerRule must still be declared: the proxy relies on it to attach
+  // the Referer that makes the CDN answer 200.
+  const rule = mangadoom.headerRules.find((r) =>
+    r.match.some((m) => m === "redirectto.cc"),
+  );
+  assert.equal(rule.headers.Referer, "https://manga-doom.com/");
 });

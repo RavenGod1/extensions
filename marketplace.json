@@ -2,31 +2,51 @@
   "Anime": [
     {
       "name": "reanime",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "MinAppVersion": "11.0.0",
-      "statuses": ["Sub & Dub", "HLS"],
+      "statuses": [
+        "Sub & Dub",
+        "HLS"
+      ],
       "disabled": false
     },
     {
       "name": "anixo",
       "version": "1.1.0",
       "MinAppVersion": "11.0.0",
-      "statuses": ["Sub & Dub", "HLS"],
+      "statuses": [
+        "Sub & Dub",
+        "HLS"
+      ],
       "disabled": false
     },
-
     {
       "name": "piratexplay",
       "version": "1.0.10",
       "MinAppVersion": "12.1.8",
-      "statuses": ["Multi Audio", "HLS"],
+      "statuses": [
+        "Multi Audio",
+        "HLS"
+      ],
       "disabled": false
     },
     {
       "name": "tooniboy",
       "version": "1.0.4",
       "MinAppVersion": "12.1.8",
-      "statuses": ["Multi Audio", "HLS"],
+      "statuses": [
+        "Multi Audio",
+        "HLS"
+      ],
+      "disabled": false
+    },
+    {
+      "name": "screenscape",
+      "version": "1.0.0",
+      "MinAppVersion": "13.2.0",
+      "statuses": [
+        "Metadata Only"
+      ],
       "disabled": false
     }
   ],
@@ -35,49 +55,66 @@
       "name": "atsu",
       "version": "1.0.2",
       "MinAppVersion": "12.1.4",
-      "statuses": ["English"],
+      "statuses": [
+        "English"
+      ],
       "disabled": false
     },
     {
       "name": "manhwatop",
       "version": "1.0.5",
       "MinAppVersion": "12.1.8",
-      "statuses": ["English"],
+      "statuses": [
+        "English"
+      ],
       "disabled": false
     },
     {
       "name": "mangakatana",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "MinAppVersion": "11.1.0",
-      "statuses": ["English"],
+      "statuses": [
+        "English"
+      ],
       "disabled": false
     },
     {
       "name": "novelping",
       "version": "1.0.2",
       "MinAppVersion": "12.1.4",
-      "statuses": ["English", "Novel"],
+      "statuses": [
+        "English",
+        "Novel"
+      ],
       "disabled": false
     },
     {
       "name": "novelarchive",
       "version": "1.0.0",
       "MinAppVersion": "12.1.4",
-      "statuses": ["English", "Novel"],
+      "statuses": [
+        "English",
+        "Novel"
+      ],
       "disabled": false
     },
     {
       "name": "novelphoenix",
       "version": "1.0.0",
       "MinAppVersion": "12.1.4",
-      "statuses": ["English", "Novel"],
+      "statuses": [
+        "English",
+        "Novel"
+      ],
       "disabled": false
     },
     {
       "name": "mangadoom",
       "version": "1.0.0",
       "MinAppVersion": "12.1.4",
-      "statuses": ["English"],
+      "statuses": [
+        "English"
+      ],
       "disabled": false
     }
   ]

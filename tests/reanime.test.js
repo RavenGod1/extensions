@@ -116,11 +116,20 @@ test("fetchRecentEpisodes serves the home feed with client-side filters", async 
 
   const all = await provider.fetchRecentEpisodes({});
   assert.equal(all.results.length, 2);
+  // status/type/genres must survive onto the row: the GUI applies the
+  // status/genre/format filters client-side (matchItemFilters, Catalog.jsx)
+  // and silently passes everything when the field is absent. `status` is the
+  // mapped form ("Ongoing"), not raw AniList "Releasing" — the filter
+  // compares against "airing"/"ongoing", which "releasing" never matches.
   assert.deepEqual(all.results[0], {
     id: "show-a",
     title: "Show A",
     image: "https://cdn.test/a.jpg",
+    status: "Ongoing",
+    type: "TV",
+    genres: ["Action", "Adventure"],
   });
+  assert.deepEqual(all.results[1].status, "Completed");
 
   const airing = await provider.fetchRecentEpisodes({ status: "currently-airing" });
   assert.deepEqual(airing.results.map((r) => r.id), ["show-a"]);
