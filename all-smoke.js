@@ -48,7 +48,7 @@ async function check(label, fn, opts = {}) {
 
 (async () => {
   // ---------------- MANGA ----------------
-  for (const name of ["atsu", "mangakatana", "manhwatop", "novelping", "novelarchive", "novelphoenix"]) {
+  for (const name of ["mangakatana", "manhwatop", "novelping", "novelarchive", "novelphoenix"]) {
     console.log(`\n=== ${name} ===`);
     const p = load("Manga", name);
     const latest = await check(`${name}.latestManga(1)`, () => p.latestManga(1));

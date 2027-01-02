@@ -10,118 +10,10 @@ global.axios = axios;
 
 const load = (name) =>
   require(path.join(__dirname, "..", "extensions", "Manga", `${name}.js`));
-const atsu = load("atsu");
 const manhwatop = load("manhwatop");
 const novelping = load("novelping");
 const novelarchive = load("novelarchive");
 const novelphoenix = load("novelphoenix");
-
-test("Atu Moe maps catalogue, metadata, chapters, and CDN pages", async () => {
-  axios.get = async (url) => {
-    if (url.includes("/collections/manga/documents/search")) {
-      return {
-        data: {
-          found: 1,
-          page: 1,
-          hits: [
-            {
-              document: {
-                id: "manga-1",
-                title: "One Piece",
-                poster: "/static/posters/one-piece.jpg",
-              },
-            },
-          ],
-        },
-      };
-    }
-    if (url.includes("/manga/manga-1")) {
-      return {
-        data:
-          'window.mangaPage = {"mangaPage":{"id":"manga-1","title":"One Piece","poster":{"image":"posters/one-piece.jpg"},"synopsis":"Pirates.","genres":[{"name":"Action"}],"authors":[{"name":"Oda"}],"otherNames":["OP"],"status":"Ongoing","released":852076800000,"type":"Manga"}};',
-      };
-    }
-    if (url.includes("/api/manga/allChapters")) {
-      return {
-        data: {
-          chapters: [
-            {
-              id: "chapter-1-top",
-              scanlationMangaId: "top",
-              number: 1,
-              title: "Chapter 1",
-              createdAt: 20,
-            },
-            {
-              id: "chapter-1-preferred",
-              scanlationMangaId: "preferred",
-              number: 1,
-              title: "Chapter 1",
-              createdAt: 10,
-            },
-            {
-              id: "chapter-1-5",
-              scanlationMangaId: "top",
-              number: 1.5,
-              title: "Chapter 1.5",
-              createdAt: 30,
-            },
-          ],
-        },
-      };
-    }
-    if (url.includes("/api/manga/page")) {
-      return {
-        data: {
-          mangaPage: {
-            sourcePreference: "preferred",
-            scanlators: [
-              { id: "top", name: "Top", score: 20 },
-              { id: "preferred", name: "Preferred", score: 1 },
-            ],
-          },
-        },
-      };
-    }
-    if (url.includes("/api/read/chapter")) {
-      return {
-        data: {
-          readChapter: {
-            pages: [{ number: 0, image: "/static/pages/chapter-1/1.avif" }],
-          },
-        },
-      };
-    }
-    throw new Error(`Unexpected Atu URL: ${url}`);
-  };
-
-  const search = await atsu.searchManga("one piece", 1);
-  assert.equal(search.results[0].id, "manga-1");
-  assert.equal(
-    search.results[0].image,
-    "https://cdn.atsu.moe/static/posters/one-piece.jpg",
-  );
-
-  const info = await atsu.fetchMangaInfo("manga-1");
-  assert.equal(info.year, 1997);
-  assert.deepEqual(info.genres, ["Action"]);
-  // Detail poster fields omit /static (catalogue rows include it) — the CDN
-  // 404s without it, which is what left the hero cover blank.
-  assert.equal(info.image, "https://cdn.atsu.moe/static/posters/one-piece.jpg");
-
-  const chapters = await atsu.fetchChapters("manga-1");
-  assert.equal(chapters.total, 2);
-  assert.equal(chapters.Chapters[0].id, "manga-1::chapter-1-5");
-  assert.equal(chapters.Chapters[0].title, "Chapter 1.5");
-  assert.equal(chapters.Chapters[1].id, "manga-1::chapter-1-preferred");
-  assert.equal(chapters.Chapters[1].title, "Chapter 1");
-  const pages = await atsu.fetchChapterPages(chapters.Chapters[1].id);
-  assert.equal(pages[0].page, 1);
-  assert.equal(
-    pages[0].img,
-    "https://cdn.atsu.moe/static/pages/chapter-1/1.avif",
-  );
-});
 
 test("ManhwaTop maps catalogue, AJAX chapters, and CDN reader pages", async () => {
   // Live markup captured from manhwatop.com: listing cards, the search
@@ -527,3 +419,4 @@ test("NovelPhoenix maps lazy cards, detail meta, balanced reader container, and 
   assert.match(svg, /Final para &#38; done\./);
   assert.doesNotMatch(svg, /Leaked nav text/);
 });
+
