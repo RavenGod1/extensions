@@ -26,7 +26,6 @@ Install any of these from the in-app **Extensions Marketplace** — add this rep
 
 | Extension | Version | Features |
 |-----------|---------|----------|
-| **atsu** | 1.0.2 | English |
 | **manhwatop** | 1.0.5 | English |
 | **mangakatana** | 1.2.0 | English |
 | **novelping** | 1.0.2 | English · Novel |
@@ -47,7 +46,7 @@ Install any of these from the in-app **Extensions Marketplace** — add this rep
 - **Removed `mangadoom`** (blocked site-side with 403s) and **`screenscape`** (metadata-only — its stream endpoint is auth-gated, so it never served playback).
 - **Fixed** `multimovies` episode-id handling: it now strips the download queue's raw track suffix (`-en`, `-sub`, …), which was 404-ing movie downloads.
 - **`reanime` replaces `animekai`**, **`anixo` reworked** for anixo.live, and additional manga sources added.
-- Result rows now include **status / type / genres** so the GUI catalog filters work.
+- Result rows now include **status/type/genres** so the GUI catalog filters work.
 
 ---
 
@@ -73,5 +72,5 @@ It covers:
 
 1. Open **StrawVerse** and navigate to the **Extensions** (Marketplace) tab.
 2. Click the **+ Add Repo** button in the header.
-3. Paste the URL of any community GitHub repository (e.g., `https://github.com/username/repository`) or direct `marketplace.json` link.
-4. Extensions from that repository will immediately appear with a `@username` badge ready to install!
+3. Paste the URL of any community GitHub repository (e.g., `https://github.com/username/repository`) or a direct `marketplace.json` link.
+4. Extensions from that repository will immediately appear with an `@username` badge ready to install!
