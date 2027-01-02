@@ -345,6 +345,41 @@ test("a non-200 embed is reported as no sources, not as a thrown error", async (
   assert.deepEqual(src.sources, []);
 });
 
+test("the queue's -sub/-dub track suffix never reaches the slug or the episode", async () => {
+  // queue.js:1069 appends it and the Movies path does not strip it, so the
+  // extension is the last place it can be removed.
+  const seen = [];
+  axios.get = async (url) => {
+    seen.push(String(url));
+    if (String(url).includes("/series/")) {
+      return {
+        status: 200,
+        data: `<a href="/series/breaking-bad-1396/season/2/episode/5" class="cinejoy-ep-name" title="Breakage"> Breakage </a>`,
+      };
+    }
+    // movie detail page with no embeds: sources come back empty, which is all
+    // this test needs — it only asserts which URL was requested
+    return { status: 200, data: `<html><body>no embeds here</body></html>` };
+  };
+
+  // a suffixed movie id must request the clean route, or the queue 404s 3x
+  await provider.fetchEpisodeSources("movie-the-matrix-603-sub");
+  assert.ok(seen[0].includes("/movie/the-matrix-603"), seen[0]);
+  assert.ok(!seen[0].includes("-sub"), seen[0]);
+
+  // a suffixed TV id must keep its episode number, or every episode plays 1x1
+  seen.length = 0;
+  const ep = await provider.fetchEpisode("tv-breaking-bad-1396#s2e5-dub");
+  assert.equal(ep.episodes[0].number, 5);
+  assert.equal(ep.episodes[0].season, 2);
+  assert.ok(seen[0].includes("/series/breaking-bad-1396"), seen[0]);
+  assert.ok(!seen[0].includes("-dub"), seen[0]);
+
+  // an id with no suffix is untouched
+  const clean = await provider.fetchEpisode("tv-breaking-bad-1396");
+  assert.equal(clean.episodes[0].number, 5);
+});
+
 test("ids are namespaced and garbage is rejected", async () => {
   await assert.rejects(() => provider.AnimeInfo("603"), /unknown id/);
   await assert.rejects(() => provider.fetchEpisodeSources("1396#s1e1"), /unknown id/);

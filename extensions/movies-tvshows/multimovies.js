@@ -324,8 +324,15 @@ function parseId(id) {
   throw new Error(`multimovies: unknown id ${raw}`);
 }
 
+// The download queue appends the requested track to the id (queue.js:1069) and
+// the Movies path forwards it unstripped (the anime path strips it in
+// AnimeManga.js:284). Left on, "-sub" becomes part of the slug — /movie/<slug>-sub
+// 404s — and it also breaks the s<N>e<M> match, silently collapsing every TV
+// episode to 1x1. Every entry point that builds a URL from an id strips it here.
+const stripTrack = (id) => String(id || "").replace(/-(sub|dub|hsub|both)$/, "");
+
 function parseEpisodeId(episodeId) {
-  const raw = String(episodeId || "");
+  const raw = stripTrack(episodeId);
   const hash = raw.lastIndexOf("#");
   const base = hash === -1 ? raw : raw.slice(0, hash);
   const tail = hash === -1 ? "" : raw.slice(hash + 1);
@@ -340,6 +347,10 @@ function parseEpisodeId(episodeId) {
 }
 
 async function fetchEpisode(id) {
+  // The backend passes ids to this function verbatim (AnimeManga.js:267), so the
+  // track suffix and any #sNeM tail must go before the route is built — the
+  // episode ids synthesised below are derived from this value.
+  id = stripTrack(id).split("#")[0];
   const parsed = parseId(id);
 
   // A movie plays as its own single episode (the app's Movies pipeline also
